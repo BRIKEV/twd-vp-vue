@@ -207,8 +207,8 @@ importers:
         specifier: ^18.0.0
         version: 18.0.0(supports-color@7.2.0)
       twd-cli:
-        specifier: ^1.16.0-beta.1
-        version: 1.16.0-beta.1(@types/json-schema@7.0.15)
+        specifier: ^1.16.0
+        version: 1.16.0(@types/json-schema@7.0.15)
       twd-js:
         specifier: 1.17.0
         version: 1.17.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -2276,8 +2276,8 @@ packages:
     resolution: {integrity: sha512-sf4i37nQ2LBx4m3wB74y+ubopq6W/dIzXg0FDGjsYnZHVa1Da8FH853wlL2gtUhg+xJXjfk3kUZS3BRoQeoQBQ==}
     engines: {node: '>=6'}
 
-  twd-cli@1.16.0-beta.1:
-    resolution: {integrity: sha512-ggTBIVZ1Fv+t0A+4XDCm4eQgecjYhSmG9H64+qL381h9HAZ5Y0cpOvdkVgIu46t3Ks6JRofStTJg17FLDHHoUw==}
+  twd-cli@1.16.0:
+    resolution: {integrity: sha512-LqjQyeSfwTF5aJFJO7LbIPCsiO7gZafZpqzObT5tdDR8OehHE0suxNA773uC8Wy+JCmfvEcoySDfkJ1AL6zgTw==}
     engines: {node: '>=18.0.0'}
     hasBin: true
 
@@ -4459,7 +4459,7 @@ snapshots:
 
   totalist@3.0.1: {}
 
-  twd-cli@1.16.0-beta.1(@types/json-schema@7.0.15):
+  twd-cli@1.16.0(@types/json-schema@7.0.15):
     dependencies:
       istanbul-lib-coverage: 3.2.2
       openapi-mock-validator: 0.3.0(@types/json-schema@7.0.15)
