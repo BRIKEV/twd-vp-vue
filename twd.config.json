@@ -1,1 +1,5 @@
-{ "url": "http://localhost:5173", "coverage": true }
+{
+  "url": "http://localhost:5173",
+  "webServer": { "command": "vp dev --strictPort" },
+  "coverage": true
+}

@@ -42,26 +42,12 @@ jobs:
       - name: Install mock service worker
         run: vp exec twd-js init public --save
 
-      - name: Start dev server
-        run: |
-          nohup vp run dev:ci > vite.log 2>&1 &
-          timeout 60 bash -c 'until curl -s -o /dev/null http://localhost:5173; do sleep 1; done'
-        env:
-          CI: true
-
+      # Starts and stops the dev server too: see webServer in twd.config.json.
       - name: Run TWD tests
-        run: vp exec twd-cli run
-
-      - name: TWD job summary
-        if: always()
-        run: vp exec twd-cli report .twd/report --format markdown >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Upload TWD report
-        if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: twd-report
-          path: .twd/report
+        uses: BRIKEV/twd-cli/.github/actions/run@main
+        env:
+          # Reaches the dev server. Without it Vue's HMR code counts as uncovered.
+          NODE_ENV: production
 
       - name: Display coverage
         run: vp run collect:coverage:text
