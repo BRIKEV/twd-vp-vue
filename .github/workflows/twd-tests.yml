@@ -39,9 +39,6 @@ jobs:
       - name: Check format, lint (incl. TWD tests) and types
         run: vp check
 
-      - name: Install mock service worker
-        run: vp exec twd-js init public --save
-
       - name: Start dev server
         run: |
           nohup vp run dev:ci > vite.log 2>&1 &

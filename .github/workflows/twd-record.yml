@@ -69,9 +69,6 @@ jobs:
           echo "$DEST/bin" >> "$GITHUB_PATH"
           "$DEST/bin/ffmpeg" -version | head -n 1
 
-      - name: Install mock service worker
-        run: vp exec twd-js init public --save
-
       # No coverage instrumentation needed for a recording: plain dev.
       - name: Start dev server
         run: |
