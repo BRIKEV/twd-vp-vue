@@ -51,6 +51,7 @@ import { describe, it, beforeEach, afterEach } from 'twd-js/runner'
 ```typescript
 await twd.visit('/')
 await twd.visit('/todos')
+await twd.visit('/board')
 await twd.visit('/about')
 ```
 
@@ -58,11 +59,13 @@ await twd.visit('/about')
 
 ```typescript
 import { useTodosStore } from '@/stores/todos'
+import { useTasksStore } from '@/stores/tasks'
 
 beforeEach(() => {
   twd.clearRequestMockRules()
   twd.clearComponentMocks()
   useTodosStore().$reset()
+  useTasksStore().$reset()
 })
 
 afterEach(() => {
