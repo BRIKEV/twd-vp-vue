@@ -6,6 +6,11 @@ on:
   pull_request:
     branches: [main]
 
+# Lets the action post the contract validation summary as a PR comment.
+permissions:
+  contents: read
+  pull-requests: write
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -39,15 +44,16 @@ jobs:
       - name: Check format, lint (incl. TWD tests) and types
         run: vp check
 
-      - name: Install mock service worker
-        run: vp exec twd-js init public --save
+      # vp check does not look inside .vue templates, vue-tsc does.
+      - name: Type-check Vue templates
+        run: vp run type-check
 
-      # Starts and stops the dev server too: see webServer in twd.config.json.
+      # Starts the app from webServer in twd.config.json, and stops it afterwards.
+      # That command (dev:ci) already sets CI=true and NODE_ENV=production.
       - name: Run TWD tests
         uses: BRIKEV/twd-cli/.github/actions/run@main
-        env:
-          # Reaches the dev server. Without it Vue's HMR code counts as uncovered.
-          NODE_ENV: production
+        with:
+          contract-report: 'true'
 
       - name: Display coverage
         run: vp run collect:coverage:text

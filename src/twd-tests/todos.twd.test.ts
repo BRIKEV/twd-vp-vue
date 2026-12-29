@@ -1,6 +1,5 @@
 import { twd, userEvent, screenDom, expect } from 'twd-js'
 import { describe, it, beforeEach, afterEach } from 'twd-js/runner'
-import { useCounterStore } from '@/stores/counter'
 import { useTodosStore } from '@/stores/todos'
 import { buildTodoApp, learnTwd, todoList } from './mocks/todos'
 
@@ -8,7 +7,6 @@ describe('Todos page', () => {
   beforeEach(() => {
     twd.clearRequestMockRules()
     twd.clearComponentMocks()
-    useCounterStore().$reset()
     useTodosStore().$reset()
   })
 
@@ -60,7 +58,7 @@ describe('Todos page', () => {
       await twd.visit('/todos')
       await twd.waitForRequest('getTodos')
 
-      const empty = await screenDom.findByText('No todos yet. Create one above!')
+      const empty = await screenDom.findByText('No todos yet. Create one with the form.')
       twd.should(empty, 'be.visible')
       const remaining = await screenDom.findByText('0 of 0 remaining')
       twd.should(remaining, 'be.visible')

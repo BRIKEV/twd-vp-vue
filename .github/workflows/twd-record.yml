@@ -51,13 +51,11 @@ jobs:
       - name: Install dependencies
         run: vp install
 
-      - name: Install mock service worker
-        run: vp exec twd-js init public --save
-
-      # Starts and stops the dev server too: see webServer in twd.config.json.
+      # Starts the app from webServer in twd.config.json, as the test workflow
+      # does. That command (dev:ci) already sets NODE_ENV=production.
       - name: Record the tests this branch added
         id: rec
-        uses: BRIKEV/twd-cli/.github/actions/record@29f6f7076c80bbe5a675f20329d956547967f126 # v1.16.0
+        uses: BRIKEV/twd-cli/.github/actions/record@v1.17.0
         with:
           changed-since: ${{ github.event.pull_request.base.sha }}
           artifact-name: twd-recording-pr-${{ github.event.pull_request.number }}
@@ -74,7 +72,7 @@ jobs:
           if [ "${CLIPS:-0}" = "0" ]; then
             gh pr comment "$PR_NUMBER" --body "Nothing to record: this branch added no TWD tests."
           else
-            gh pr comment "$PR_NUMBER" --body "Recording: ${CLIPS} clip(s), one per test this branch added — [download the artifact](${VIDEO_URL}) and unzip."
+            gh pr comment "$PR_NUMBER" --body "Recording: ${CLIPS} clip(s), one per test this branch added: [download the artifact](${VIDEO_URL}) and unzip."
           fi
 
       # Dropping the label makes a retry one click instead of remove-then-add.

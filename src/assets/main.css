@@ -1,35 +1,178 @@
-@import './base.css';
+/* Colors, hairlines and mono labels inspired by viteplus.dev */
+:root {
+  --ink: #16171d;
+  --muted: #645d6c;
+  --stroke: #e5e4e7;
+  --field-stroke: #8d8696;
+  --paper: #ffffff;
+  --paper-soft: #f9f8fb;
+  --accent: #4f30e8;
+  --accent-soft: #efecfe;
+  --danger: #b3261e;
+  --danger-soft: #fdf0ef;
+  --button: #16171d;
+  --button-ink: #ffffff;
+  --panel: #0c0912;
 
-#app {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 2rem;
-  font-weight: normal;
+  --sans:
+    Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+  --mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+  --gutter: clamp(1.25rem, 4vw, 2.5rem);
 }
 
-a,
-.green {
-  text-decoration: none;
-  color: hsla(160, 100%, 37%, 1);
-  transition: 0.4s;
-  padding: 3px;
-}
-
-@media (hover: hover) {
-  a:hover {
-    background-color: hsla(160, 100%, 37%, 0.2);
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: #f6f5f8;
+    --muted: #a9a2b1;
+    --stroke: #3b3440;
+    --field-stroke: #867e8e;
+    --paper: #16171d;
+    --paper-soft: #1d1c25;
+    --accent: #b39aff;
+    --accent-soft: #2a2444;
+    --danger: #ff9b92;
+    --danger-soft: #33201f;
+    --button: #ffffff;
+    --button-ink: #16171d;
   }
 }
 
-@media (min-width: 1024px) {
-  body {
-    display: flex;
-    place-items: center;
-  }
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+}
 
-  #app {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    padding: 0 2rem;
-  }
+body {
+  min-height: 100vh;
+  color: var(--ink);
+  background: var(--paper);
+  font: 400 1rem/1.55 var(--sans);
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: clamp(2rem, 5vw, 3.25rem);
+}
+
+h2 {
+  font-size: 1.5rem;
+}
+
+h3 {
+  font-size: 1.2rem;
+  letter-spacing: -0.02em;
+}
+
+a {
+  color: var(--accent);
+  text-underline-offset: 0.2em;
+}
+
+code {
+  padding: 0.1em 0.4em;
+  border: 1px solid var(--stroke);
+  border-radius: 4px;
+  font: 0.875em var(--mono);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.eyebrow {
+  font: 0.75rem/1.4 var(--mono);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* The band of light behind the terminal and the page headings */
+.burst {
+  background:
+    radial-gradient(ellipse 60% 90% at 50% 115%, #b9c8ff 0%, #7d8bff99 35%, transparent 70%),
+    repeating-conic-gradient(
+      from 0deg at 50% 120%,
+      #2a13a8 0deg 3deg,
+      #4f30e8 5deg 7deg,
+      #3a1fc9 9deg 12deg,
+      #6b77f8 13deg 14deg,
+      #2a13a8 17deg
+    );
+}
+
+.button {
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--field-stroke);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink);
+  font: 500 0.925rem/1.4 var(--sans);
+  cursor: pointer;
+}
+
+.button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.button-primary {
+  border-color: var(--button);
+  background: var(--button);
+  color: var(--button-ink);
+}
+
+.button-primary:hover {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--paper);
+}
+
+.button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.field {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.field input,
+.field textarea,
+.field select {
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--field-stroke);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 1rem/1.4 var(--sans);
+}
+
+.field ::placeholder {
+  color: var(--muted);
+}
+
+.notice {
+  padding: 0.7rem 0.9rem;
+  border-left: 3px solid var(--danger);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 0.925rem;
 }

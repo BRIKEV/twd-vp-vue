@@ -1,175 +1,281 @@
-# twd-vp-vue
+# TWD + Vite+: a mini tutorial
 
-A Vue 3 app on [Vite+](https://viteplus.dev/guide/) with [TWD](https://twd.dev) (Test While Developing) wired into every part of the toolchain: the dev server, `vp lint`, `vp check`, the commit hook, coverage and CI.
+A small Vue 3 todo app on [Vite+](https://viteplus.dev/guide/), tested with [TWD (Test While Developing)](https://twd.dev/). TWD runs your tests in the browser, next to the app, while you code. Vite+ puts the dev server, linter, formatter and build behind one command, `vp`. This repo shows how the two fit together.
 
-Vite+ puts dev, build, lint, format, type checking and package management behind one CLI (`vp`) and one config file (`vite.config.ts`). TWD follows the same approach. It adds no config files of its own besides `twd.config.json`, and it runs through `vp`.
+![TWD sidebar next to a Vue todo app served by Vite+: one test completes a todo and filters the list, and then the whole suite runs and turns green](docs/twd-sidebar.gif)
 
-## Quick start
+Those are real tests, clicking through the real app in the browser. No backend is running: TWD mocks every request.
+
+| Step                                                           | What you get                                                 |
+| -------------------------------------------------------------- | ------------------------------------------------------------ |
+| [1. Watch tests in the browser](#1-watch-tests-in-the-browser) | A sidebar next to your app, added by one plugin to `vp dev`  |
+| [2. Read a test](#2-read-a-test)                               | Mock the API, use the page, check the result                 |
+| [3. Lint them with vp check](#3-lint-them-with-vp-check)       | Test mistakes caught by the same command that checks the app |
+| [4. Run them headlessly](#4-run-them-headlessly)               | The same tests in the terminal, ready for CI                 |
+| [5. Contract testing](#5-contract-testing)                     | Mocks that cannot drift from your OpenAPI spec               |
+| [6. Code coverage](#6-code-coverage)                           | Which lines your tests never reach                           |
+| [7. Video of a test](#7-video-of-a-test)                       | A clip for whoever reviews your pull request                 |
+| [8. All of it in CI](#8-all-of-it-in-ci)                       | Two short GitHub Actions workflows                           |
+
+## Start
+
+You need `vp`. [Install it](https://viteplus.dev/guide/) once, and it brings the right Node.js and pnpm for the project.
 
 ```sh
-vp install          # pnpm under the hood; also downloads Chrome for twd-cli
-vp dev              # app + TWD sidebar at http://localhost:5173
+vp install
+vp dev
 ```
 
-Open the app and the TWD sidebar is on the left. Run tests from it while you work on the page.
+Open <http://localhost:5173>. The TWD sidebar is on the left.
 
-Headless, with the dev server still running:
+There is no API in this repo, so the Todos page shows its error state when you open it by hand. Run the tests to see it working.
 
-```sh
-vp run test:ci                                  # every TWD test
-vp exec twd-cli run --test "Todos page"         # one suite or test, by name
-vp exec twd-cli run --record --test "Todos"     # record a video per test (needs ffmpeg 8+)
-```
+## 1. Watch tests in the browser
 
-## How TWD fits into Vite+
+In the sidebar:
 
-| Vite+ piece            | What TWD adds                                                                                                             | Where                                  |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
-| `vp dev`               | The sidebar, test discovery and request mocking, through the `twd()` Vite plugin                                          | `plugins` in `vite.config.ts`          |
-| `vp lint` / `vp check` | The `twd-lint` rules (missing `await`, `.only`, wrong runner imports, `rule.request.body`), loaded as an Oxlint JS plugin | `lint.jsPlugins` + `lint.overrides`    |
-| `vp fmt`               | Nothing new. TWD tests are formatted like the rest of `src/`                                                              | `fmt`                                  |
-| `staged` (commit hook) | `vp check --fix` lints and autofixes TWD tests on every commit                                                            | `staged`                               |
-| `vp install`           | Chrome for `twd-cli`, through puppeteer's postinstall                                                                     | `allowBuilds` in `pnpm-workspace.yaml` |
-| `vp exec` / `vp run`   | Runs `twd-cli`, `twd-js` and the coverage scripts                                                                         | `package.json` scripts                 |
-| CI (`setup-vp`)        | A headless run, a job summary, the report artifact, coverage and PR recordings                                            | `.github/workflows/`                   |
+- Press **Run All**, or the play button next to one test.
+- Set **Speed** to 300 or 600 ms to follow each step.
+- Click through the log of a test to see every query, event and assertion.
 
-### One config file
+Now edit [`src/twd-tests/todos.twd.test.ts`](src/twd-tests/todos.twd.test.ts) and save. The page reloads with your change, ready to run again.
 
-All of it lives in `vite.config.ts`:
+All it takes is one plugin in [`vite.config.ts`](vite.config.ts), the same `twd()` plugin you would use with plain Vite:
 
 ```ts
+import { defineConfig, lazyPlugins } from 'vite-plus'
+import { twd } from 'twd-js/vite-plugin'
+
 export default defineConfig({
-  staged: {
-    '*': 'vp check --fix', // pre-commit: fmt + lint (incl. TWD rules) + types
-  },
-  lint: {
-    ignorePatterns: ['public/mock-sw.js'], // generated by `twd-js init`
-    jsPlugins: [
-      { name: 'vite-plus', specifier: 'vite-plus/oxlint-plugin' },
-      { name: 'twd', specifier: 'twd-lint' }, // ESLint plugin, running in Oxlint
-    ],
-    overrides: [
-      {
-        files: ['**/*.twd.test.{ts,tsx,js,jsx}'], // TWD rules only touch TWD tests
-        rules: {
-          'twd/no-focused-tests': 'error',
-          'twd/runner-imports': 'error',
-          'twd/no-missing-await': 'error',
-          'twd/no-request-body': 'error',
-        },
-      },
-    ],
-    // ...
-  },
-  fmt: {
-    ignorePatterns: ['public/mock-sw.js'],
-    // ...
-  },
   plugins: lazyPlugins(() => [
     vue(),
-    vueDevTools(),
-    twd({ testFilePattern: '/**/*.twd.test.ts', open: true, position: 'left' }),
-    istanbul({
-      include: 'src/*',
-      exclude: ['node_modules', '**/*.twd.test.ts', '**/twd-tests/**'],
-      requireEnv: !process.env.CI, // only instrument under `dev:ci`
-      extension: ['.ts', '.vue'],
+    twd({
+      testFilePattern: '/**/*.twd.test.ts',
+      open: true,
+      position: 'left',
+      search: true, // filter box
+      pace: true, // speed selector
     }),
   ]),
 })
 ```
 
-- **`twd()`** only runs under `vp dev` (`apply: 'serve'`). It injects the sidebar and finds the test files, so `src/main.ts` has no TWD code and production builds contain none.
-- **`twd-lint` is an ESLint plugin, and Oxlint runs it unchanged** through `jsPlugins`. There's no ESLint install and no second lint command. Mistakes in a TWD test show up in `vp lint`, in the editor and in the commit hook, and `vp lint --fix` applies the safe fixes (adding a missing `await`, fixing runner imports).
-- **`istanbul()`** instruments `.ts` and `.vue` only when `CI=true`, so a normal `vp dev` stays fast.
+The plugin only runs in the dev server. `vp build` output has no test code, and `src/main.ts` does not mention TWD. There is no service worker file to commit either: the plugin serves it.
 
-`twd.config.json` is the runner's only setting:
+## 2. Read a test
 
-```json
-{ "url": "http://localhost:5173", "coverage": true }
-```
-
-## The demo: a Todos page
-
-`/todos` is a small CRUD page that shows what `twd.mockRequest` can do. The API is mocked by TWD's service worker, so there's no backend. **Outside the tests the page shows its error state, by design.**
-
-The tests in `src/twd-tests/todos.twd.test.ts` cover:
-
-- **Loading state:** `delay: 500` holds the response so the test can see "Loading todos..." first.
-- **Error and recovery:** a `500` shows the error. The test then mocks a good response under the same name, clicks Retry and the list loads.
-- **Request body:** `await twd.waitForRequest('createTodo')` returns the rule, and `rule.request` is the parsed JSON the page sent (the title is trimmed).
-- **No call made:** `twd.getRequestCount('createTodo')` is `0` when validation blocks an empty title.
-- **Network failure:** `status: 0` simulates a dropped connection, and the typed input is kept.
-- **No refetch:** after a PATCH and a DELETE, `getTodos` was still called only once, so the page updates from the responses it got.
+Most tests have three parts: mock, act and check. This is a shorter version of one in `todos.twd.test.ts`:
 
 ```ts
-await twd.mockRequest('getTodos', {
-  method: 'GET',
-  url: '/api/todos',
-  response: todoList,
-  status: 200,
-  delay: 500,
-})
-await twd.visit('/todos')
+it('should complete a todo', async () => {
+  // 1. Mock the API, always before the visit
+  await twd.mockRequest('getTodos', {
+    method: 'GET',
+    url: '/api/todos',
+    response: todoList,
+    status: 200,
+  })
+  await twd.mockRequest('completeTodo', {
+    method: 'PATCH',
+    url: '/api/todos/2',
+    response: { ...buildTodoApp, completed: true },
+    status: 200,
+  })
 
-const loading = await screenDom.findByText('Loading todos...')
-twd.should(loading, 'be.visible')
-await twd.waitForRequest('getTodos')
+  // 2. Use the page as a person would
+  await twd.visit('/todos')
+  const checkbox = await screenDom.findByRole('checkbox', {
+    name: 'Mark Build Todo App as completed',
+  })
+  await userEvent.click(checkbox)
+
+  // 3. Check what the app sent, and what the page shows
+  const rule = await twd.waitForRequest('completeTodo')
+  expect(rule.request).to.deep.equal({ completed: true })
+  const remaining = await screenDom.findByText('1 of 3 remaining')
+  twd.should(remaining, 'be.visible')
+})
 ```
 
-Every store exposes `$reset()`, called in `beforeEach`. TWD navigates without reloading the page, so Pinia state would otherwise carry over from one test to the next.
+The queries come from [Testing Library](https://testing-library.com/docs/queries/about/), so they find elements by role, label or text.
 
-## Coverage
+Two things to know about Vue here:
+
+- **Pinia state survives between tests.** `twd.visit` changes the route without reloading the page, so stores keep their data. Reset them in `beforeEach`. Setup stores have no built-in `$reset()`, so [`src/stores/todos.ts`](src/stores/todos.ts) returns its own.
+- **Vue updates the page after the current code finishes.** Use `findBy...`, which waits, for anything that appears after a click.
+
+The other tests in the file show more of `mockRequest`: `delay` to see a loading state, a 500 followed by a good response to test Retry, and `status: 0` for a lost connection.
+
+More: [writing tests](https://twd.dev/writing-tests) and [API mocking](https://twd.dev/api-mocking).
+
+## 3. Lint them with vp check
 
 ```sh
-vp run dev:ci                       # CI=true vp dev → instrumented
-vp run test:ci                      # writes .nyc_output/out.json
-vp run collect:coverage:text        # or :html / :lcov
+vp check
 ```
 
-## CI
+This is the Vite+ command that formats, lints and type-checks. The TWD tests go through it too, because `vp lint` is Oxlint and Oxlint can load [`twd-lint`](https://twd.dev/linting) as a plugin. There is no ESLint to install and no second command:
 
-- **`.github/workflows/twd-tests.yml`** runs on pushes and PRs to `main`:
-  1. `setup-vp`, then the Puppeteer cache, then `vp install`
-  2. `vp check`
-  3. starts `dev:ci`
-  4. `vp exec twd-cli run`
-  5. publishes the job summary and the report artifact
-  6. prints coverage
-- **`.github/workflows/twd-record.yml`** runs when you add the `record` label to a PR. It records one video for each TWD test the branch added or changed and comments the link on the PR. Create the `record` label in the repo first.
+```ts
+lint: {
+  jsPlugins: [{ name: 'twd', specifier: 'twd-lint' }],
+  overrides: [
+    {
+      files: ['**/*.twd.test.{ts,tsx,js,jsx}'],
+      rules: {
+        'twd/no-focused-tests': 'error',
+        'twd/runner-imports': 'error',
+        'twd/no-missing-await': 'error',
+        'twd/no-request-body': 'error',
+      },
+    },
+  ],
+},
+```
 
-## Vite+ specifics worth knowing
-
-Most of these came up while wiring TWD into a pnpm + Vite+ project:
-
-- **Use `vp exec`, not `npx`.** `devEngines` pins pnpm, so npm refuses to run in this project (`EBADDEVENGINES`). This is also why the workflows run each step by hand instead of using the `BRIKEV/twd-cli` composite actions, which call `npx`.
-- **Approve puppeteer's build.** pnpm blocks dependency install scripts by default. `allowBuilds: { puppeteer: true }` in `pnpm-workspace.yaml` lets `vp install` download Chrome for `twd-cli`.
-- **Keep `public/mock-sw.js` out of `fmt` and `lint`.** `twd-js init` generates it minified and rewrites it every time it runs, so formatting it is pointless and linting it produces warnings.
-- **Pass both extensions to nyc.** `nyc report` drops `.vue` files by default, and `--extension .vue` on its own replaces the defaults and drops `.ts` instead. The scripts pass `--extension .ts --extension .vue`.
-
-## Scripts
-
-| Command                        | What it does                                      |
-| ------------------------------ | ------------------------------------------------- |
-| `vp dev`                       | Dev server with the TWD sidebar                   |
-| `vp check`                     | Format, lint (including TWD rules) and type check |
-| `vp lint --fix`                | Lint and apply safe fixes, TWD rules included     |
-| `vp run test:ci`               | Run every TWD test headlessly (`twd-cli run`)     |
-| `vp run dev:ci`                | Dev server with coverage instrumentation          |
-| `vp run collect:coverage:text` | Coverage report from the last `test:ci`           |
-| `vp build`                     | Production build (no TWD code)                    |
-
-## Layout
+Remove the `await` before a `twd.waitForRequest(...)` that stands on its own line, and `vp lint` tells you:
 
 ```
+error twd(no-missing-await): `twd.waitForRequest()` returns a promise. Add `await`, or the test moves on before it finishes.
+```
+
+`vp lint --fix` puts it back. The commit hook runs `vp check --fix`, so this happens before the code leaves your machine.
+
+One gap: `vp check` does not type-check inside `.vue` templates. `vp run type-check` runs `vue-tsc`, which does, and CI runs both.
+
+`vp test` is a different thing: it is Vitest, and by default it would also pick up `*.twd.test.ts` and fail, because those tests need a real browser. One line keeps them apart:
+
+```ts
+test: {
+  exclude: [...configDefaults.exclude, '**/*.twd.test.ts'],
+},
+```
+
+## 4. Run them headlessly
+
+```sh
+vp run test:ci
+```
+
+[`twd-cli`](https://twd.dev/ci-execution) starts the dev server, runs the tests in headless Chrome and stops the server. It writes a report to `.twd/report/index.html`.
+
+Some useful options:
+
+```sh
+# Only the tests whose name matches
+vp exec twd-cli run --test "Creating a todo"
+
+# Look for flaky tests: slow down the CPU and repeat
+vp exec twd-cli run --cpu-throttle 6 --repeat 5
+```
+
+With pnpm and Vite+, two details matter:
+
+- **Use `vp exec`, not `npx`.** `devEngines` in `package.json` names pnpm, so npm refuses to run here (`EBADDEVENGINES`).
+- **Allow puppeteer's install script.** pnpm blocks them by default. `allowBuilds` in [`pnpm-workspace.yaml`](pnpm-workspace.yaml) lets `vp install` download the Chrome that `twd-cli` uses.
+
+## 5. Contract testing
+
+A mock can be wrong and the test still passes. To avoid that, `twd-cli` checks every mock against [`contracts/todos-3.0.json`](contracts/todos-3.0.json), the OpenAPI spec of the API.
+
+Try it. In [`src/twd-tests/mocks/todos.ts`](src/twd-tests/mocks/todos.ts), give the last todo a date in the wrong format:
+
+```diff
+   title: 'Ship it',
+   description: '',
+-  dueDate: '',
++  dueDate: '25/10/2026',
+```
+
+`vp check` is happy, because the type only says `string`. Run `vp run test:ci`. The tests still pass, but the run now fails:
+
+```
+MOCK ✗ GET /todos (200): mock "getTodos"
+  → response[2].dueDate: must match pattern "^(\d{4}-\d{2}-\d{2})?$"
+```
+
+The setup is in [`twd.config.json`](twd.config.json):
+
+```json
+"contracts": [
+  {
+    "source": "./contracts/todos-3.0.json",
+    "baseUrl": "/api",
+    "mode": "error",
+    "strict": true
+  }
+]
+```
+
+You will also see warnings (⚠) for responses the spec does not describe, such as a 204 with no content. They don't fail the run.
+
+More: [contract testing](https://twd.dev/contract-testing).
+
+## 6. Code coverage
+
+`vp run test:ci` also collects coverage. Print it, or open it as a page:
+
+```sh
+vp run collect:coverage:text
+vp run collect:coverage:html   # then open coverage/index.html
+```
+
+If `vp dev` is still running, stop it first. `twd-cli` would use that server, which has no coverage turned on.
+
+`.vue` files need to be named twice: in `extension` of the istanbul plugin, and in `nyc report` with `--extension .ts --extension .vue`. Without the second one, `nyc` leaves them out of the report.
+
+Look at the uncovered lines rather than the total. The one in `src/router/index.ts` is the import of the About page, which no test opens: a good first test to write yourself.
+
+More: [coverage](https://twd.dev/coverage).
+
+## 7. Video of a test
+
+```sh
+vp exec twd-cli run --record --test "mark a todo as completed"
+```
+
+This needs [ffmpeg](https://ffmpeg.org/) 8 or later. You get one clip per test in `.twd/report/recordings/`, without the sidebar.
+
+In a pull request, add the `record` label. The recording workflow then records the tests the branch added and comments a link to the videos. See it in [#2](https://github.com/BRIKEV/twd-vp-vue/pull/2).
+
+The size and speed of the clips are under `record` in `twd.config.json`.
+
+More: [recording](https://twd.dev/recording).
+
+## 8. All of it in CI
+
+| Workflow                                             | When it runs                           | What it does                                                                                                       |
+| ---------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| [`twd-tests.yml`](.github/workflows/twd-tests.yml)   | Pushes and pull requests to `main`     | Runs `vp check`, `vue-tsc` and the tests, comments the contract report on the pull request and prints the coverage |
+| [`twd-record.yml`](.github/workflows/twd-record.yml) | A pull request gets the `record` label | Records the tests the branch added and comments a link to the videos                                               |
+
+Both use [`setup-vp`](https://github.com/voidzero-dev/setup-vp), which installs Node.js, pnpm and Vite+ in one step.
+
+## Project structure
+
+```
+contracts/               # OpenAPI spec the mocks are checked against
 src/
-  api/todos.ts              fetch-based API module
-  stores/                   Pinia setup stores, each with $reset()
-  views/TodosView.vue       the demo page
-  twd-tests/
-    todos.twd.test.ts       the mockRequest showcase
-    mocks/todos.ts          response fixtures
-public/mock-sw.js           TWD's mock service worker (generated)
-twd.config.json             twd-cli config
-.claude/twd-patterns.md     conventions for the /twd Claude Code agent
+├── api/                 # API client
+├── stores/              # Pinia stores, each with its own $reset()
+├── views/               # Home, Todos and About pages
+├── components/          # The terminal on the home page
+└── twd-tests/           # TWD tests and their mocks
+vite.config.ts           # Dev server, TWD, lint, format, commit hook and coverage
+twd.config.json          # twd-cli: dev server, contracts, coverage and recording
 ```
+
+## Other commands
+
+| Command             | What it does                                       |
+| ------------------- | -------------------------------------------------- |
+| `vp fmt`            | Formats the project, tests included                |
+| `vp run build`      | Type-checks and builds for production, without TWD |
+| `vp preview`        | Serves the production build                        |
+| `vp run type-check` | Type-checks with `vue-tsc`, templates included     |
+
+## Learn more
+
+- [TWD documentation](https://twd.dev/)
+- [Vite+ documentation](https://viteplus.dev/guide/)
+- The same idea in other setups: [Vue on plain Vite](https://github.com/BRIKEV/twd-vue-example), [VanJS](https://github.com/BRIKEV/twd-vanjs-example), [Hybrids](https://github.com/BRIKEV/twd-hybrids-example) and [Gea](https://github.com/BRIKEV/twd-gea-example)
