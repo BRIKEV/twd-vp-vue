@@ -240,7 +240,7 @@ vp exec twd-cli run --record --test "mark a todo as completed"
 
 This needs [ffmpeg](https://ffmpeg.org/) 8 or later. You get one clip per test in `.twd/report/recordings/`, without the sidebar.
 
-In a pull request, add the `record` label. The recording workflow then records the tests the branch added and comments a link to the videos.
+In a pull request, add the `record` label. The recording workflow then records the tests the branch added and comments a link to the videos. See it in [#2](https://github.com/BRIKEV/twd-vp-vue/pull/2).
 
 The size and speed of the clips are under `record` in `twd.config.json`.
 
