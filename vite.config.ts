@@ -1,6 +1,6 @@
 import { fileURLToPath, URL } from 'node:url'
 
-import { defineConfig, lazyPlugins } from 'vite-plus'
+import { configDefaults, defineConfig, lazyPlugins } from 'vite-plus'
 import vue from '@vitejs/plugin-vue'
 import vueDevTools from 'vite-plugin-vue-devtools'
 import { twd } from 'twd-js/vite-plugin'
@@ -34,13 +34,22 @@ export default defineConfig({
     semi: false,
     singleQuote: true,
   },
+  // TWD tests run in the browser. Without this, `vp test` (Vitest) matches
+  // *.twd.test.ts too and fails with "window is not defined".
+  test: {
+    exclude: [...configDefaults.exclude, '**/*.twd.test.ts'],
+    passWithNoTests: true,
+  },
   plugins: lazyPlugins(() => [
     vue(),
-    vueDevTools(),
+    // Not in CI, so its button stays out of the recordings
+    !process.env.CI && vueDevTools(),
     twd({
       testFilePattern: '/**/*.twd.test.ts',
       open: true,
       position: 'left',
+      search: true, // filter box
+      pace: true, // speed selector
     }),
     istanbul({
       include: 'src/*',

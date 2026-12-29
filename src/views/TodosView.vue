@@ -53,33 +53,35 @@ async function runAction(action: () => Promise<void>, message: string) {
 </script>
 
 <template>
-  <section class="todos">
+  <header class="burst">
     <h1>My Todos</h1>
+    <p class="remaining" aria-live="polite">
+      {{ store.remaining }} of {{ store.todos.length }} remaining
+    </p>
+  </header>
 
-    <form class="card" aria-label="New todo" novalidate @submit.prevent="submit">
+  <div class="panes">
+    <form aria-label="New todo" novalidate @submit.prevent="submit">
       <h2>Create a new todo</h2>
-      <label>
+      <label class="field">
         Title
         <input v-model="form.title" type="text" placeholder="What needs doing?" />
       </label>
-      <label>
+      <label class="field">
         Description
         <textarea v-model="form.description" rows="2" placeholder="Optional details" />
       </label>
-      <label>
+      <label class="field">
         Due date
         <input v-model="form.dueDate" type="date" />
       </label>
-      <p v-if="formError" role="alert" class="error">{{ formError }}</p>
-      <button type="submit" :disabled="isSaving">
+      <p v-if="formError" role="alert" class="notice">{{ formError }}</p>
+      <button type="submit" class="button button-primary" :disabled="isSaving">
         {{ isSaving ? 'Saving...' : 'Add todo' }}
       </button>
     </form>
 
-    <div class="toolbar">
-      <p class="remaining" aria-live="polite">
-        {{ store.remaining }} of {{ store.todos.length }} remaining
-      </p>
+    <section aria-label="Todos">
       <div role="group" aria-label="Filter todos" class="filters">
         <button
           v-for="option in filters"
@@ -91,196 +93,217 @@ async function runAction(action: () => Promise<void>, message: string) {
           {{ option.label }}
         </button>
       </div>
-    </div>
 
-    <p v-if="actionError" role="alert" class="error">{{ actionError }}</p>
+      <p v-if="actionError" role="alert" class="notice">{{ actionError }}</p>
 
-    <p v-if="store.isLoading" class="status">Loading todos...</p>
+      <p v-if="store.isLoading" class="status">Loading todos...</p>
 
-    <div v-else-if="store.loadError" role="alert" class="card error-card">
-      <p>{{ store.loadError }}</p>
-      <button type="button" @click="store.load()">Retry</button>
-    </div>
+      <div v-else-if="store.loadError" role="alert" class="notice load-error">
+        <p>{{ store.loadError }}</p>
+        <button type="button" class="button" @click="store.load()">Retry</button>
+      </div>
 
-    <p v-else-if="store.visibleTodos.length === 0" class="status">
-      {{ store.todos.length === 0 ? 'No todos yet. Create one above!' : 'Nothing to show here.' }}
-    </p>
+      <p v-else-if="store.visibleTodos.length === 0" class="status">
+        {{
+          store.todos.length === 0
+            ? 'No todos yet. Create one with the form.'
+            : 'Nothing to show here.'
+        }}
+      </p>
 
-    <ul v-else aria-label="Todo list" class="list">
-      <li
-        v-for="todo in store.visibleTodos"
-        :key="todo.id"
-        class="card item"
-        :class="{ done: todo.completed }"
-      >
-        <label class="check">
-          <input
-            type="checkbox"
-            :checked="todo.completed"
-            :aria-label="`Mark ${todo.title} as ${todo.completed ? 'active' : 'completed'}`"
-            @change="runAction(() => store.toggle(todo.id), `Could not update ${todo.title}.`)"
-          />
-          <span class="title">{{ todo.title }}</span>
-        </label>
-        <p v-if="todo.description" class="description">{{ todo.description }}</p>
-        <p v-if="todo.dueDate" class="due">Due {{ todo.dueDate }}</p>
-        <button
-          type="button"
-          class="delete"
-          :aria-label="`Delete ${todo.title}`"
-          @click="runAction(() => store.remove(todo.id), `Could not delete ${todo.title}.`)"
-        >
-          Delete
-        </button>
-      </li>
-    </ul>
-  </section>
+      <ul v-else aria-label="Todo list">
+        <li v-for="todo in store.visibleTodos" :key="todo.id" :class="{ done: todo.completed }">
+          <label class="check">
+            <input
+              type="checkbox"
+              :checked="todo.completed"
+              :aria-label="`Mark ${todo.title} as ${todo.completed ? 'active' : 'completed'}`"
+              @change="runAction(() => store.toggle(todo.id), `Could not update ${todo.title}.`)"
+            />
+            <span class="title">{{ todo.title }}</span>
+          </label>
+          <button
+            type="button"
+            class="delete"
+            :aria-label="`Delete ${todo.title}`"
+            @click="runAction(() => store.remove(todo.id), `Could not delete ${todo.title}.`)"
+          >
+            Delete
+          </button>
+          <p v-if="todo.description" class="description">{{ todo.description }}</p>
+          <p v-if="todo.dueDate" class="due">Due {{ todo.dueDate }}</p>
+        </li>
+      </ul>
+    </section>
+  </div>
 </template>
 
 <style scoped>
-.todos {
+header {
   display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  padding: 1rem 0;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 0.75rem 2rem;
+  padding: 3.5rem var(--gutter) 1.5rem;
 }
 
 h1 {
-  font-size: 2rem;
-  font-weight: 600;
-  color: var(--color-heading);
+  color: #ffffff;
 }
 
-h2 {
-  font-size: 1.1rem;
-  color: var(--color-heading);
+.remaining {
+  padding: 0.3rem 0.8rem;
+  border-radius: 4px;
+  background: var(--panel);
+  color: #ffffff;
+  font: 0.875rem/1.5 var(--mono);
 }
 
-.card {
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
-  padding: 1rem;
-  background: var(--color-background-soft);
+.panes {
+  display: grid;
+  grid-template-columns: minmax(16rem, 22rem) 1fr;
+  border-bottom: 1px solid var(--stroke);
 }
 
 form {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
+  display: grid;
+  align-content: start;
+  gap: 1.1rem;
+  padding: 2rem var(--gutter);
+  border-right: 1px solid var(--stroke);
 }
 
-form label {
-  display: flex;
-  flex-direction: column;
-  font-size: 0.9rem;
+form .button {
+  justify-self: start;
 }
 
-input[type='text'],
-input[type='date'],
-textarea {
-  padding: 0.4rem 0.5rem;
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
-  background: var(--color-background);
-  color: var(--color-text);
-  font: inherit;
-}
-
-button {
-  cursor: pointer;
-  padding: 0.4rem 0.8rem;
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
-  background: var(--color-background);
-  color: var(--color-text);
-  font: inherit;
-}
-
-button[type='submit'] {
-  background: hsla(160, 100%, 37%, 1);
-  border-color: transparent;
-  color: white;
-}
-
-button:disabled {
-  opacity: 0.6;
-  cursor: progress;
-}
-
-.toolbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+.panes section {
+  min-width: 0;
 }
 
 .filters {
   display: flex;
-  gap: 0.25rem;
+  border-bottom: 1px solid var(--stroke);
+}
+
+.filters button {
+  flex: 1;
+  padding: 0.85rem 0.5rem;
+  border: 0;
+  border-right: 1px solid var(--stroke);
+  background: none;
+  box-shadow: inset 0 0 0 transparent;
+  color: var(--muted);
+  font: 0.875rem/1.4 var(--mono);
+  cursor: pointer;
+}
+
+.filters button:last-child {
+  border-right: 0;
 }
 
 .filters button[aria-pressed='true'] {
-  border-color: hsla(160, 100%, 37%, 1);
-  color: hsla(160, 100%, 37%, 1);
+  box-shadow: inset 0 -2px 0 var(--accent);
+  color: var(--ink);
 }
 
-.list {
-  list-style: none;
+.filters button:focus-visible {
+  outline-offset: -3px;
+}
+
+ul {
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
+  list-style: none;
 }
 
-.item {
-  position: relative;
+li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.2rem 1rem;
+  padding: 1.1rem var(--gutter);
+  border-bottom: 1px solid var(--stroke);
+}
+
+li:last-child {
+  border-bottom: 0;
 }
 
 .check {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.check input {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--accent);
 }
 
 .title {
-  font-weight: 600;
-  color: var(--color-heading);
+  font-size: 1.05rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
 }
 
 .done .title {
+  color: var(--muted);
   text-decoration: line-through;
-  opacity: 0.6;
 }
 
 .description,
 .due {
-  font-size: 0.9rem;
-  margin-left: 1.5rem;
+  grid-column: 1;
+  padding-left: 1.85rem;
+  font-size: 0.925rem;
+  color: var(--muted);
 }
 
 .due {
-  opacity: 0.7;
+  font: 0.8rem/1.6 var(--mono);
 }
 
 .delete {
-  position: absolute;
-  top: 0.75rem;
-  right: 0.75rem;
+  align-self: start;
+  padding: 0.15rem 0.4rem;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--muted);
+  font: 0.875rem/1.5 var(--sans);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.delete:hover {
+  color: var(--danger);
 }
 
 .status {
-  opacity: 0.8;
+  padding: 2rem var(--gutter);
+  color: var(--muted);
 }
 
-.error {
-  color: #d9534f;
-}
-
-.error-card {
+.load-error {
   display: flex;
-  justify-content: space-between;
+  flex-wrap: wrap;
   align-items: center;
-  color: #d9534f;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+@media (max-width: 48rem) {
+  .panes {
+    grid-template-columns: 1fr;
+  }
+
+  form {
+    border-right: 0;
+    border-bottom: 1px solid var(--stroke);
+  }
 }
 </style>
