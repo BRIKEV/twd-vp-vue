@@ -1,8 +1,8 @@
 # TWD + Vite+: a mini tutorial
 
-A small Vue 3 todo app on [Vite+](https://viteplus.dev/guide/), tested with [TWD (Test While Developing)](https://twd.dev/). TWD runs your tests in the browser, next to the app, while you code. Vite+ puts the dev server, linter, formatter and build behind one command, `vp`. This repo shows how the two fit together.
+A small Vue 3 app, with todos and a release board, on [Vite+](https://viteplus.dev/guide/), tested with [TWD (Test While Developing)](https://twd.dev/). TWD runs your tests in the browser, next to the app, while you code. Vite+ puts the dev server, linter, formatter and build behind one command, `vp`. This repo shows how the two fit together.
 
-![TWD sidebar next to a Vue todo app served by Vite+: one test completes a todo and filters the list, and then the whole suite runs and turns green](docs/twd-sidebar.gif)
+![TWD sidebar next to a Vue todo app served by Vite+: a test moves a task on the release board and retries after an error, and then the whole suite turns green](docs/twd-sidebar.gif)
 
 Those are real tests, clicking through the real app in the browser. No backend is running: TWD mocks every request.
 
@@ -104,7 +104,11 @@ Two things to know about Vue here:
 - **Pinia state survives between tests.** `twd.visit` changes the route without reloading the page, so stores keep their data. Reset them in `beforeEach`. Setup stores have no built-in `$reset()`, so [`src/stores/todos.ts`](src/stores/todos.ts) returns its own.
 - **Vue updates the page after the current code finishes.** Use `findBy...`, which waits, for anything that appears after a click.
 
-The other tests in the file show more of `mockRequest`: `delay` to see a loading state, a 500 followed by a good response to test Retry, and `status: 0` for a lost connection.
+The board at `/board` moves a task before the API answers, and puts it back if the change fails. [`board.twd.test.ts`](src/twd-tests/board.twd.test.ts) checks both: a `delay` on the mock leaves time to see the task in its new group, and a 500 sends it back.
+
+![On the Vue release board, a TWD test moves a task to In progress, sees the change fail and moves it again with Try again](docs/release-board.gif)
+
+The other tests in `todos.twd.test.ts` show more of `mockRequest`: `delay` to see a loading state, a 500 followed by a good response to test Retry, and `status: 0` for a lost connection.
 
 More: [writing tests](https://twd.dev/writing-tests) and [API mocking](https://twd.dev/api-mocking).
 
@@ -258,8 +262,8 @@ contracts/               # OpenAPI spec the mocks are checked against
 src/
 ├── api/                 # API client
 ├── stores/              # Pinia stores, each with its own $reset()
-├── views/               # Home, Todos and About pages
-├── components/          # The terminal on the home page
+├── views/               # Home, Todos, Board and About pages
+├── components/          # The home page terminal and the new task form
 └── twd-tests/           # TWD tests and their mocks
 vite.config.ts           # Dev server, TWD, lint, format, commit hook and coverage
 twd.config.json          # twd-cli: dev server, contracts, coverage and recording
