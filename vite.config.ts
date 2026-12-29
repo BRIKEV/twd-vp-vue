@@ -59,6 +59,10 @@ export default defineConfig({
       checkProd: false,
     }),
   ]),
+  server: {
+    // twd-cli and nyc write HTML here, which would reload an open page
+    watch: { ignored: ['**/.twd/**', '**/coverage/**', '**/.nyc_output/**'] },
+  },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
