@@ -22,6 +22,11 @@ const router = createRouter({
       name: 'todos',
       component: () => import('../views/TodosView.vue'),
     },
+    {
+      path: '/board',
+      name: 'board',
+      component: () => import('../views/BoardView.vue'),
+    },
   ],
 })
 

@@ -11,6 +11,7 @@ import { RouterLink, RouterView } from 'vue-router'
       <nav aria-label="Main">
         <RouterLink to="/">Home</RouterLink>
         <RouterLink to="/todos">Todos</RouterLink>
+        <RouterLink to="/board">Board</RouterLink>
         <RouterLink to="/about">About</RouterLink>
       </nav>
     </header>
