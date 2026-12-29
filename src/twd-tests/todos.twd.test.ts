@@ -232,6 +232,23 @@ describe('Todos page', () => {
       twd.should(onlyActive, 'be.visible')
     })
 
+    it('should bring the whole list back when the All filter is chosen again', async () => {
+      await twd.mockRequest('getTodos', {
+        method: 'GET',
+        url: '/api/todos',
+        response: todoList,
+        status: 200,
+      })
+      await twd.visit('/todos')
+      await twd.waitForRequest('getTodos')
+
+      await userEvent.click(await screenDom.findByRole('button', { name: 'Completed' }))
+      expect(await screenDom.findAllByRole('listitem')).to.have.length(1)
+
+      await userEvent.click(await screenDom.findByRole('button', { name: 'All' }))
+      expect(await screenDom.findAllByRole('listitem')).to.have.length(3)
+    })
+
     it('should delete a todo, and keep it listed with an error when the delete fails', async () => {
       await twd.mockRequest('getTodos', {
         method: 'GET',
